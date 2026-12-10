@@ -1,0 +1,42 @@
+{
+  "numero_imagenes": 5,
+  "predicciones": [
+    {
+      "archivo": "prueba_01_botella.jpg",
+      "clase_referencia_por_busqueda": "botella",
+      "prediccion": "carton",
+      "confianza": 0.7928624153137207,
+      "coincide_con_categoria_buscada": false
+    },
+    {
+      "archivo": "prueba_02_botella.jpg",
+      "clase_referencia_por_busqueda": "botella",
+      "prediccion": "carton",
+      "confianza": 0.7911219596862793,
+      "coincide_con_categoria_buscada": false
+    },
+    {
+      "archivo": "prueba_03_lata.jpg",
+      "clase_referencia_por_busqueda": "lata",
+      "prediccion": "botella",
+      "confianza": 0.4522145986557007,
+      "coincide_con_categoria_buscada": false
+    },
+    {
+      "archivo": "prueba_04_lata.jpg",
+      "clase_referencia_por_busqueda": "lata",
+      "prediccion": "carton",
+      "confianza": 0.4903601109981537,
+      "coincide_con_categoria_buscada": false
+    },
+    {
+      "archivo": "prueba_05_carton.jpg",
+      "clase_referencia_por_busqueda": "carton",
+      "prediccion": "carton",
+      "confianza": 0.8042852878570557,
+      "coincide_con_categoria_buscada": true
+    }
+  ],
+  "coincidencias_con_categoria_de_busqueda": 1,
+  "nota": "Imágenes externas al dataset de entrenamiento; se excluyeron coincidencias SHA-256 exactas. La categoría de referencia se infiere del término de búsqueda en Wikimedia Commons y no constituye una etiqueta humana verificada. La coincidencia no debe interpretarse como exactitud general del modelo."
+}
