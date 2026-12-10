@@ -213,11 +213,11 @@ metrics = {
 # La referencia se asigna solo cuando el título de Wikimedia contiene el término de la clase.
 # No se reutilizan archivos con el mismo hash SHA-256 del dataset de entrenamiento.
 test_specs = [
-    ("botella", ["PET plastic bottle", "plastic water bottle", "plastic beverage bottle"], {"bottle", "bottles"}),
-    ("botella", ["recycling plastic bottle", "clear plastic bottle", "water bottle PET"], {"bottle", "bottles"}),
-    ("lata", ["aluminum beverage can", "aluminium soda can", "metal drink can"], {"can", "cans"}),
-    ("lata", ["aluminum soda can", "beverage can metal", "aluminium drink can"], {"can", "cans"}),
-    ("carton", ["corrugated cardboard box", "cardboard shipping box", "cardboard recycling"], {"cardboard", "carton", "corrugated"})
+    ("botella", ["PET plastic bottle", "plastic water bottle", "plastic beverage bottle"], {"bottle", "bottles"}, {"machine", "machines", "bales", "bale"}),
+    ("botella", ["clear plastic bottle", "single plastic bottle", "water bottle PET"], {"bottle", "bottles"}, {"machine", "machines", "bales", "bale"}),
+    ("lata", ["aluminum beverage can", "aluminium soda can", "metal drink can"], {"can", "cans"}, set()),
+    ("lata", ["aluminum soda can", "beverage can metal", "aluminium drink can"], {"can", "cans"}, set()),
+    ("carton", ["corrugated cardboard box", "cardboard shipping box", "cardboard recycling"], {"cardboard", "carton", "corrugated"}, set())
 ]
 test_dir = OUT / "pruebas_externas"
 test_dir.mkdir(parents=True, exist_ok=True)
@@ -225,7 +225,7 @@ test_records = []
 test_hashes = set()
 test_number = 0
 
-for expected_label, search_terms, required_title_words in test_specs:
+for expected_label, search_terms, required_title_words, excluded_title_words in test_specs:
     selected = None
     for search_term in search_terms:
         if selected is not None:
@@ -233,7 +233,7 @@ for expected_label, search_terms, required_title_words in test_specs:
         for page in search_commons(search_term):
             page_title = page.get("title", "")
             title_words = set(re.findall(r"[a-z]+", page_title.lower()))
-            if not (title_words & required_title_words):
+            if not (title_words & required_title_words) or (title_words & excluded_title_words):
                 continue
 
             info = (page.get("imageinfo") or [{}])[0]
@@ -366,7 +366,7 @@ summary = f"""# Resultados del entrenamiento
 - Exactitud de validación: {val_accuracy * 100:.2f} %
 - Pérdida de validación: {val_loss:.4f}
 - Imágenes externas probadas: {len(predictions)}
-- Coincidencias con las categorías sugeridas por la búsqueda: {sum(p["coincide_con_categoria_buscada"] for p in predictions)} de 5 (referencias inferidas por búsqueda, no etiquetas humanas verificadas).
+- Coincidencias con las categorías referidas por título y búsqueda: {sum(p["coincide_con_categoria_referida"] for p in predictions)} de 5 (referencias no verificadas manualmente).
 
 Las métricas principales se calculan sobre el conjunto reservado para validación y pueden cambiar en ejecuciones futuras.
 La prueba externa utiliza imágenes no incluidas en entrenamiento, excluyendo duplicados SHA-256 exactos. Sus etiquetas de referencia derivan de las consultas a Wikimedia y requieren inspección visual.
