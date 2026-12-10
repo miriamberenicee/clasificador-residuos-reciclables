@@ -7,6 +7,9 @@ on:
       - 'Clasificador_Residuos_Reciclables.ipynb'
       - '.github/workflows/train-and-publish.yml'
   workflow_dispatch:
+concurrency:
+  group: entrenamiento-residuos-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
