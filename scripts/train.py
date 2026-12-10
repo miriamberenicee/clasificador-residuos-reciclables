@@ -2,6 +2,7 @@ import csv
 import hashlib
 import json
 import os
+import re
 import random
 import time
 import zipfile
@@ -40,7 +41,8 @@ seen_hashes = set()
 
 def metadata_value(meta, key):
     value = (meta.get(key) or {}).get("value", "")
-    return " ".join(str(value).replace("<br />", " ").split())
+    value = re.sub(r"<[^>]+>", " ", str(value))
+    return " ".join(value.replace("<br />", " ").split())
 
 def search_commons(term):
     params = {
@@ -208,14 +210,14 @@ metrics = {
 (OUT / "metricas.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
 
 # Prueba externa con cinco imágenes distintas al dataset de entrenamiento.
-# La clase de referencia procede del término de búsqueda de Wikimedia Commons;
-# no equivale a una anotación manual certificada.
+# La referencia se asigna solo cuando el título de Wikimedia contiene el término de la clase.
+# No se reutilizan archivos con el mismo hash SHA-256 del dataset de entrenamiento.
 test_specs = [
-    ("botella", "clear PET plastic water bottle"),
-    ("botella", "plastic beverage bottle recycling"),
-    ("lata", "aluminum soda beverage can"),
-    ("lata", "aluminium drink can recycling"),
-    ("carton", "corrugated cardboard shipping box")
+    ("botella", ["PET plastic bottle", "plastic water bottle", "plastic beverage bottle"], {"bottle", "bottles"}),
+    ("botella", ["recycling plastic bottle", "clear plastic bottle", "water bottle PET"], {"bottle", "bottles"}),
+    ("lata", ["aluminum beverage can", "aluminium soda can", "metal drink can"], {"can", "cans"}),
+    ("lata", ["aluminum soda can", "beverage can metal", "aluminium drink can"], {"can", "cans"}),
+    ("carton", ["corrugated cardboard box", "cardboard shipping box", "cardboard recycling"], {"cardboard", "carton", "corrugated"})
 ]
 test_dir = OUT / "pruebas_externas"
 test_dir.mkdir(parents=True, exist_ok=True)
@@ -223,79 +225,85 @@ test_records = []
 test_hashes = set()
 test_number = 0
 
-for expected_label, search_term in test_specs:
+for expected_label, search_terms, required_title_words in test_specs:
     selected = None
-    for page in search_commons(search_term):
-        info = (page.get("imageinfo") or [{}])[0]
-        meta = info.get("extmetadata") or {}
-        image_url = info.get("thumburl") or info.get("url")
-        license_name = metadata_value(meta, "LicenseShortName") or "No indicada"
-        if not image_url or license_name == "No indicada":
-            continue
-        try:
-            response = requests.get(image_url, headers=HEADERS, timeout=35)
-            response.raise_for_status()
-            digest = hashlib.sha256(response.content).hexdigest()
-            if digest in seen_hashes or digest in test_hashes:
-                continue
-            image = ImageOps.exif_transpose(
-                Image.open(BytesIO(response.content))
-            ).convert("RGB")
-            if min(image.size) < 100:
-                continue
-            image.thumbnail((512, 512))
-            test_number += 1
-            filename = f"prueba_{test_number:02d}_{expected_label}.jpg"
-            image.save(test_dir / filename, "JPEG", quality=90)
-            test_hashes.add(digest)
-            selected = {
-                "archivo": filename,
-                "clase_referencia_por_busqueda": expected_label,
-                "termino_busqueda": search_term,
-                "pagina_fuente": info.get("descriptionurl", ""),
-                "autor": metadata_value(meta, "Artist") or "No indicado en metadatos",
-                "licencia": license_name,
-                "url_licencia": metadata_value(meta, "LicenseUrl")
-            }
+    for search_term in search_terms:
+        if selected is not None:
             break
-        except Exception:
-            continue
+        for page in search_commons(search_term):
+            page_title = page.get("title", "")
+            title_words = set(re.findall(r"[a-z]+", page_title.lower()))
+            if not (title_words & required_title_words):
+                continue
+
+            info = (page.get("imageinfo") or [{}])[0]
+            meta = info.get("extmetadata") or {}
+            image_url = info.get("thumburl") or info.get("url")
+            license_name = metadata_value(meta, "LicenseShortName") or "No indicada"
+            if not image_url or license_name == "No indicada":
+                continue
+            try:
+                response = requests.get(image_url, headers=HEADERS, timeout=35)
+                response.raise_for_status()
+                digest = hashlib.sha256(response.content).hexdigest()
+                if digest in seen_hashes or digest in test_hashes:
+                    continue
+                image = ImageOps.exif_transpose(
+                    Image.open(BytesIO(response.content))
+                ).convert("RGB")
+                if min(image.size) < 100:
+                    continue
+                image.thumbnail((512, 512))
+                test_number += 1
+                filename = f"prueba_{test_number:02d}_{expected_label}.jpg"
+                image.save(test_dir / filename, "JPEG", quality=90)
+                test_hashes.add(digest)
+                selected = {
+                    "archivo": filename,
+                    "titulo_archivo": page_title,
+                    "clase_referencia_por_busqueda": expected_label,
+                    "termino_busqueda": search_term,
+                    "pagina_fuente": info.get("descriptionurl", ""),
+                    "autor": metadata_value(meta, "Artist") or "No indicado en metadatos",
+                    "licencia": license_name,
+                    "url_licencia": metadata_value(meta, "LicenseUrl")
+                }
+                break
+            except Exception:
+                continue
+        if selected is not None:
+            break
+
     if selected is None:
         raise RuntimeError(
-            f"No se pudo obtener una imagen externa distinta para la prueba: {search_term}"
+            f"No se encontró una imagen externa con título verificable para la clase {expected_label}."
         )
     test_records.append(selected)
 
 predictions = []
-for item in [
-    {
-        "archivo": p.name,
-        "clase_referencia_por_busqueda": next(
-            x["clase_referencia_por_busqueda"] for x in test_records if x["archivo"] == p.name
-        )
-    }
-    for p in sorted(test_dir.glob("*.jpg"))
-]:
+for item in test_records:
     img = tf.keras.utils.load_img(test_dir / item["archivo"], target_size=IMG_SIZE)
     arr = tf.keras.utils.img_to_array(img)
     probabilities = model.predict(np.expand_dims(arr, axis=0), verbose=0)[0]
     pred_index = int(np.argmax(probabilities))
     predicted_label = class_names[pred_index]
     predictions.append({
-        **item,
+        "archivo": item["archivo"],
+        "titulo_archivo": item["titulo_archivo"],
+        "clase_referencia_por_titulo_y_busqueda": item["clase_referencia_por_busqueda"],
         "prediccion": predicted_label,
         "confianza": float(probabilities[pred_index]),
-        "coincide_con_categoria_buscada": predicted_label == item["clase_referencia_por_busqueda"]
+        "coincide_con_categoria_referida": predicted_label == item["clase_referencia_por_busqueda"]
     })
 
 if len(predictions) != 5:
-    raise RuntimeError(f"Se esperaban cinco imágenes de prueba externas; se obtuvieron {len(predictions)}.")
+    raise RuntimeError(f"Se esperaban cinco imágenes externas; se obtuvieron {len(predictions)}.")
 
 with (OUT / "creditos_prueba_externa.csv").open("w", newline="", encoding="utf-8-sig") as f:
     writer = csv.DictWriter(
         f,
-        fieldnames=["archivo", "clase_referencia_por_busqueda", "termino_busqueda",
-                    "pagina_fuente", "autor", "licencia", "url_licencia"]
+        fieldnames=["archivo", "titulo_archivo", "clase_referencia_por_busqueda",
+                    "termino_busqueda", "pagina_fuente", "autor", "licencia", "url_licencia"]
     )
     writer.writeheader()
     writer.writerows(test_records)
@@ -304,14 +312,14 @@ with (OUT / "creditos_prueba_externa.csv").open("w", newline="", encoding="utf-8
     json.dumps({
         "numero_imagenes": len(predictions),
         "predicciones": predictions,
-        "coincidencias_con_categoria_de_busqueda": sum(
-            p["coincide_con_categoria_buscada"] for p in predictions
+        "coincidencias_con_categoria_referida": sum(
+            p["coincide_con_categoria_referida"] for p in predictions
         ),
         "nota": (
-            "Imágenes externas al dataset de entrenamiento; se excluyeron coincidencias "
-            "SHA-256 exactas. La categoría de referencia se infiere del término de búsqueda "
-            "en Wikimedia Commons y no constituye una etiqueta humana verificada. "
-            "La coincidencia no debe interpretarse como exactitud general del modelo."
+            "Las cinco imágenes son externas al dataset de entrenamiento y se excluyeron "
+            "duplicados SHA-256 exactos. La categoría de referencia se filtró mediante términos "
+            "presentes en el título del archivo y la consulta de Wikimedia Commons. No es una "
+            "anotación humana certificada ni debe interpretarse como una medición general de exactitud."
         )
     }, ensure_ascii=False, indent=2),
     encoding="utf-8"
@@ -319,10 +327,9 @@ with (OUT / "creditos_prueba_externa.csv").open("w", newline="", encoding="utf-8
 
 fig, axes = plt.subplots(1, 5, figsize=(16, 4))
 for axis, item in zip(axes, predictions):
-    img = Image.open(test_dir / item["archivo"])
-    axis.imshow(img)
+    axis.imshow(Image.open(test_dir / item["archivo"]))
     axis.set_title(
-        f"Ref: {item['clase_referencia_por_busqueda']}\n"
+        f"Ref: {item['clase_referencia_por_titulo_y_busqueda']}\n"
         f"Pred: {item['prediccion']} ({item['confianza']*100:.1f}%)",
         fontsize=8
     )
@@ -341,13 +348,14 @@ print("Prueba externa de cinco imágenes:")
 for item in predictions:
     print(
         item["archivo"],
-        "| referencia por búsqueda:", item["clase_referencia_por_busqueda"],
+        "| titulo:", item["titulo_archivo"],
+        "| referencia:", item["clase_referencia_por_titulo_y_busqueda"],
         "| predicción:", item["prediccion"],
         "| confianza:", f"{item['confianza']*100:.1f}%"
     )
 print(
-    "Coincidencias con categorías de búsqueda:",
-    sum(p["coincide_con_categoria_buscada"] for p in predictions), "/ 5"
+    "Coincidencias con categoría referida:",
+    sum(p["coincide_con_categoria_referida"] for p in predictions), "/ 5"
 )
 
 summary = f"""# Resultados del entrenamiento
@@ -362,7 +370,7 @@ summary = f"""# Resultados del entrenamiento
 
 Las métricas principales se calculan sobre el conjunto reservado para validación y pueden cambiar en ejecuciones futuras.
 La prueba externa utiliza imágenes no incluidas en entrenamiento, excluyendo duplicados SHA-256 exactos. Sus etiquetas de referencia derivan de las consultas a Wikimedia y requieren inspección visual.
-Consulta creditos_dataset.csv y creditos_prueba_externa.csv para las páginas de origen, autores y licencias comunicadas por Wikimedia Commons.
+Consulta creditos_dataset.csv y creditos_prueba_externa.csv para las páginas de origen, autores y licencias comunicadas por Wikimedia Commons. Las imágenes externas se filtraron por palabras clave del título y se excluyeron duplicados exactos.
 """
 (OUT / "RESUMEN_ENTRENAMIENTO.md").write_text(summary, encoding="utf-8")
 
