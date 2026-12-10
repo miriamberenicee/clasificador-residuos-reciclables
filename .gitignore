@@ -1,0 +1,11 @@
+# Artefactos generados durante el entrenamiento
+dataset/
+*.keras
+*.h5
+*.zip
+metricas.json
+creditos_dataset.csv
+grafica_entrenamiento.png
+matriz_confusion.png
+__pycache__/
+.ipynb_checkpoints/
