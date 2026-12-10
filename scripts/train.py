@@ -264,6 +264,7 @@ for expected_label, search_term in test_specs:
         raise RuntimeError(
             f"No se pudo obtener una imagen externa distinta para la prueba: {search_term}"
         )
+    test_records.append(selected)
 
 predictions = []
 for item in [
@@ -356,9 +357,12 @@ summary = f"""# Resultados del entrenamiento
 - Épocas completadas: {len(history.history['loss'])}
 - Exactitud de validación: {val_accuracy * 100:.2f} %
 - Pérdida de validación: {val_loss:.4f}
+- Imágenes externas probadas: {len(predictions)}
+- Coincidencias con las categorías sugeridas por la búsqueda: {sum(p["coincide_con_categoria_buscada"] for p in predictions)} de 5 (referencias inferidas por búsqueda, no etiquetas humanas verificadas).
 
-Las métricas se calculan sobre el conjunto reservado para validación y pueden cambiar en ejecuciones futuras.
-Consulta creditos_dataset.csv para las páginas de origen, autores y licencias comunicadas por Wikimedia Commons.
+Las métricas principales se calculan sobre el conjunto reservado para validación y pueden cambiar en ejecuciones futuras.
+La prueba externa utiliza imágenes no incluidas en entrenamiento, excluyendo duplicados SHA-256 exactos. Sus etiquetas de referencia derivan de las consultas a Wikimedia y requieren inspección visual.
+Consulta creditos_dataset.csv y creditos_prueba_externa.csv para las páginas de origen, autores y licencias comunicadas por Wikimedia Commons.
 """
 (OUT / "RESUMEN_ENTRENAMIENTO.md").write_text(summary, encoding="utf-8")
 
