@@ -3,40 +3,45 @@
   "predicciones": [
     {
       "archivo": "prueba_01_botella.jpg",
-      "clase_referencia_por_busqueda": "botella",
-      "prediccion": "carton",
-      "confianza": 0.7928624153137207,
-      "coincide_con_categoria_buscada": false
+      "titulo_archivo": "File:Blue plastic bottle lid.jpg",
+      "clase_referencia_por_titulo_y_busqueda": "botella",
+      "prediccion": "lata",
+      "confianza": 0.6385835409164429,
+      "coincide_con_categoria_referida": false
     },
     {
       "archivo": "prueba_02_botella.jpg",
-      "clase_referencia_por_busqueda": "botella",
-      "prediccion": "carton",
-      "confianza": 0.7911219596862793,
-      "coincide_con_categoria_buscada": false
+      "titulo_archivo": "File:Bottle, food product (AM 2015.4.7-1).jpg",
+      "clase_referencia_por_titulo_y_busqueda": "botella",
+      "prediccion": "botella",
+      "confianza": 0.6759937405586243,
+      "coincide_con_categoria_referida": true
     },
     {
       "archivo": "prueba_03_lata.jpg",
-      "clase_referencia_por_busqueda": "lata",
-      "prediccion": "botella",
-      "confianza": 0.4522145986557007,
-      "coincide_con_categoria_buscada": false
+      "titulo_archivo": "File:Battery Energy drink cans.jpg",
+      "clase_referencia_por_titulo_y_busqueda": "lata",
+      "prediccion": "lata",
+      "confianza": 0.8026214838027954,
+      "coincide_con_categoria_referida": true
     },
     {
       "archivo": "prueba_04_lata.jpg",
-      "clase_referencia_por_busqueda": "lata",
+      "titulo_archivo": "File:Friends toasting with chilled green Sprite cans at a restaurant table in India.jpg",
+      "clase_referencia_por_titulo_y_busqueda": "lata",
       "prediccion": "carton",
-      "confianza": 0.4903601109981537,
-      "coincide_con_categoria_buscada": false
+      "confianza": 0.7374892830848694,
+      "coincide_con_categoria_referida": false
     },
     {
       "archivo": "prueba_05_carton.jpg",
-      "clase_referencia_por_busqueda": "carton",
+      "titulo_archivo": "File:Cardboard Boxes and their History.jpg",
+      "clase_referencia_por_titulo_y_busqueda": "carton",
       "prediccion": "carton",
-      "confianza": 0.8042852878570557,
-      "coincide_con_categoria_buscada": true
+      "confianza": 0.9867168664932251,
+      "coincide_con_categoria_referida": true
     }
   ],
-  "coincidencias_con_categoria_de_busqueda": 1,
-  "nota": "Imágenes externas al dataset de entrenamiento; se excluyeron coincidencias SHA-256 exactas. La categoría de referencia se infiere del término de búsqueda en Wikimedia Commons y no constituye una etiqueta humana verificada. La coincidencia no debe interpretarse como exactitud general del modelo."
+  "coincidencias_con_categoria_referida": 3,
+  "nota": "Las cinco imágenes son externas al dataset de entrenamiento y se excluyeron duplicados SHA-256 exactos. La categoría de referencia se filtró mediante términos presentes en el título del archivo y la consulta de Wikimedia Commons. No es una anotación humana certificada ni debe interpretarse como una medición general de exactitud."
 }
