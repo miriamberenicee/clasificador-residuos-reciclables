@@ -213,8 +213,8 @@ metrics = {
 # La referencia se asigna solo cuando el título de Wikimedia contiene el término de la clase.
 # No se reutilizan archivos con el mismo hash SHA-256 del dataset de entrenamiento.
 test_specs = [
-    ("botella", ["PET plastic bottle", "plastic water bottle", "plastic beverage bottle"], {"bottle", "bottles"}, {"machine", "machines", "bales", "bale"}),
-    ("botella", ["clear plastic bottle", "single plastic bottle", "water bottle PET"], {"bottle", "bottles"}, {"machine", "machines", "bales", "bale"}),
+    ("botella", ["PET plastic bottle", "plastic water bottle", "plastic beverage bottle"], {"bottle", "bottles"}, {"machine", "machines", "bales", "bale", "lid", "lids", "cap", "caps", "opener"}),
+    ("botella", ["clear plastic bottle", "single plastic bottle", "water bottle PET"], {"bottle", "bottles"}, {"machine", "machines", "bales", "bale", "lid", "lids", "cap", "caps", "opener"}),
     ("lata", ["aluminum beverage can", "aluminium soda can", "metal drink can"], {"can", "cans"}, set()),
     ("lata", ["aluminum soda can", "beverage can metal", "aluminium drink can"], {"can", "cans"}, set()),
     ("carton", ["corrugated cardboard box", "cardboard shipping box", "cardboard recycling"], {"cardboard", "carton", "corrugated"}, set())
