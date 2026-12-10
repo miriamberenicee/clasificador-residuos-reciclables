@@ -16,6 +16,8 @@ jobs:
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Preparar Python
         uses: actions/setup-python@v5
         with:
@@ -33,7 +35,9 @@ jobs:
           git add -f evidencias/
           if ! git diff --cached --quiet; then
             git commit -m "Publicar modelo y evidencias de entrenamiento"
-            git push
+            git fetch origin main
+            git rebase origin/main
+            git push origin HEAD:main
           fi
       - name: Guardar paquete descargable
         uses: actions/upload-artifact@v4
