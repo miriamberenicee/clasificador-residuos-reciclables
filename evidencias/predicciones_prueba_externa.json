@@ -3,18 +3,18 @@
   "predicciones": [
     {
       "archivo": "prueba_01_botella.jpg",
-      "titulo_archivo": "File:Blue plastic bottle lid.jpg",
+      "titulo_archivo": "File:Bottle 4.jpg",
       "clase_referencia_por_titulo_y_busqueda": "botella",
-      "prediccion": "lata",
-      "confianza": 0.6385835409164429,
-      "coincide_con_categoria_referida": false
+      "prediccion": "botella",
+      "confianza": 0.4373713731765747,
+      "coincide_con_categoria_referida": true
     },
     {
       "archivo": "prueba_02_botella.jpg",
       "titulo_archivo": "File:Bottle, food product (AM 2015.4.7-1).jpg",
       "clase_referencia_por_titulo_y_busqueda": "botella",
       "prediccion": "botella",
-      "confianza": 0.6759937405586243,
+      "confianza": 0.6125460267066956,
       "coincide_con_categoria_referida": true
     },
     {
@@ -22,7 +22,7 @@
       "titulo_archivo": "File:Battery Energy drink cans.jpg",
       "clase_referencia_por_titulo_y_busqueda": "lata",
       "prediccion": "lata",
-      "confianza": 0.8026214838027954,
+      "confianza": 0.7046468257904053,
       "coincide_con_categoria_referida": true
     },
     {
@@ -30,7 +30,7 @@
       "titulo_archivo": "File:Friends toasting with chilled green Sprite cans at a restaurant table in India.jpg",
       "clase_referencia_por_titulo_y_busqueda": "lata",
       "prediccion": "carton",
-      "confianza": 0.7374892830848694,
+      "confianza": 0.8574539422988892,
       "coincide_con_categoria_referida": false
     },
     {
@@ -38,10 +38,10 @@
       "titulo_archivo": "File:Cardboard Boxes and their History.jpg",
       "clase_referencia_por_titulo_y_busqueda": "carton",
       "prediccion": "carton",
-      "confianza": 0.9867168664932251,
+      "confianza": 0.9890056252479553,
       "coincide_con_categoria_referida": true
     }
   ],
-  "coincidencias_con_categoria_referida": 3,
+  "coincidencias_con_categoria_referida": 4,
   "nota": "Las cinco imágenes son externas al dataset de entrenamiento y se excluyeron duplicados SHA-256 exactos. La categoría de referencia se filtró mediante términos presentes en el título del archivo y la consulta de Wikimedia Commons. No es una anotación humana certificada ni debe interpretarse como una medición general de exactitud."
 }
