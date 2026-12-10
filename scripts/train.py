@@ -207,6 +207,148 @@ metrics = {
 }
 (OUT / "metricas.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
 
+# Prueba externa con cinco imágenes distintas al dataset de entrenamiento.
+# La clase de referencia procede del término de búsqueda de Wikimedia Commons;
+# no equivale a una anotación manual certificada.
+test_specs = [
+    ("botella", "clear PET plastic water bottle"),
+    ("botella", "plastic beverage bottle recycling"),
+    ("lata", "aluminum soda beverage can"),
+    ("lata", "aluminium drink can recycling"),
+    ("carton", "corrugated cardboard shipping box")
+]
+test_dir = OUT / "pruebas_externas"
+test_dir.mkdir(parents=True, exist_ok=True)
+test_records = []
+test_hashes = set()
+test_number = 0
+
+for expected_label, search_term in test_specs:
+    selected = None
+    for page in search_commons(search_term):
+        info = (page.get("imageinfo") or [{}])[0]
+        meta = info.get("extmetadata") or {}
+        image_url = info.get("thumburl") or info.get("url")
+        license_name = metadata_value(meta, "LicenseShortName") or "No indicada"
+        if not image_url or license_name == "No indicada":
+            continue
+        try:
+            response = requests.get(image_url, headers=HEADERS, timeout=35)
+            response.raise_for_status()
+            digest = hashlib.sha256(response.content).hexdigest()
+            if digest in seen_hashes or digest in test_hashes:
+                continue
+            image = ImageOps.exif_transpose(
+                Image.open(BytesIO(response.content))
+            ).convert("RGB")
+            if min(image.size) < 100:
+                continue
+            image.thumbnail((512, 512))
+            test_number += 1
+            filename = f"prueba_{test_number:02d}_{expected_label}.jpg"
+            image.save(test_dir / filename, "JPEG", quality=90)
+            test_hashes.add(digest)
+            selected = {
+                "archivo": filename,
+                "clase_referencia_por_busqueda": expected_label,
+                "termino_busqueda": search_term,
+                "pagina_fuente": info.get("descriptionurl", ""),
+                "autor": metadata_value(meta, "Artist") or "No indicado en metadatos",
+                "licencia": license_name,
+                "url_licencia": metadata_value(meta, "LicenseUrl")
+            }
+            break
+        except Exception:
+            continue
+    if selected is None:
+        raise RuntimeError(
+            f"No se pudo obtener una imagen externa distinta para la prueba: {search_term}"
+        )
+
+predictions = []
+for item in [
+    {
+        "archivo": p.name,
+        "clase_referencia_por_busqueda": next(
+            x["clase_referencia_por_busqueda"] for x in test_records if x["archivo"] == p.name
+        )
+    }
+    for p in sorted(test_dir.glob("*.jpg"))
+]:
+    img = tf.keras.utils.load_img(test_dir / item["archivo"], target_size=IMG_SIZE)
+    arr = tf.keras.utils.img_to_array(img)
+    probabilities = model.predict(np.expand_dims(arr, axis=0), verbose=0)[0]
+    pred_index = int(np.argmax(probabilities))
+    predicted_label = class_names[pred_index]
+    predictions.append({
+        **item,
+        "prediccion": predicted_label,
+        "confianza": float(probabilities[pred_index]),
+        "coincide_con_categoria_buscada": predicted_label == item["clase_referencia_por_busqueda"]
+    })
+
+if len(predictions) != 5:
+    raise RuntimeError(f"Se esperaban cinco imágenes de prueba externas; se obtuvieron {len(predictions)}.")
+
+with (OUT / "creditos_prueba_externa.csv").open("w", newline="", encoding="utf-8-sig") as f:
+    writer = csv.DictWriter(
+        f,
+        fieldnames=["archivo", "clase_referencia_por_busqueda", "termino_busqueda",
+                    "pagina_fuente", "autor", "licencia", "url_licencia"]
+    )
+    writer.writeheader()
+    writer.writerows(test_records)
+
+(OUT / "predicciones_prueba_externa.json").write_text(
+    json.dumps({
+        "numero_imagenes": len(predictions),
+        "predicciones": predictions,
+        "coincidencias_con_categoria_de_busqueda": sum(
+            p["coincide_con_categoria_buscada"] for p in predictions
+        ),
+        "nota": (
+            "Imágenes externas al dataset de entrenamiento; se excluyeron coincidencias "
+            "SHA-256 exactas. La categoría de referencia se infiere del término de búsqueda "
+            "en Wikimedia Commons y no constituye una etiqueta humana verificada. "
+            "La coincidencia no debe interpretarse como exactitud general del modelo."
+        )
+    }, ensure_ascii=False, indent=2),
+    encoding="utf-8"
+)
+
+fig, axes = plt.subplots(1, 5, figsize=(16, 4))
+for axis, item in zip(axes, predictions):
+    img = Image.open(test_dir / item["archivo"])
+    axis.imshow(img)
+    axis.set_title(
+        f"Ref: {item['clase_referencia_por_busqueda']}\n"
+        f"Pred: {item['prediccion']} ({item['confianza']*100:.1f}%)",
+        fontsize=8
+    )
+    axis.axis("off")
+fig.tight_layout()
+fig.savefig(OUT / "prueba_externa_5_imagenes.png", dpi=160)
+plt.close(fig)
+
+with zipfile.ZipFile(OUT / "pruebas_externas.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+    for path in sorted(test_dir.glob("*.jpg")):
+        archive.write(path, path.name)
+    archive.write(OUT / "creditos_prueba_externa.csv", "creditos_prueba_externa.csv")
+    archive.write(OUT / "predicciones_prueba_externa.json", "predicciones_prueba_externa.json")
+
+print("Prueba externa de cinco imágenes:")
+for item in predictions:
+    print(
+        item["archivo"],
+        "| referencia por búsqueda:", item["clase_referencia_por_busqueda"],
+        "| predicción:", item["prediccion"],
+        "| confianza:", f"{item['confianza']*100:.1f}%"
+    )
+print(
+    "Coincidencias con categorías de búsqueda:",
+    sum(p["coincide_con_categoria_buscada"] for p in predictions), "/ 5"
+)
+
 summary = f"""# Resultados del entrenamiento
 
 - Total de imágenes: {sum(counts.values())}
