@@ -27,6 +27,10 @@ También se puede ejecutar el entrenamiento completo desde **GitHub → Actions 
 - `metricas.json`: métricas reales de la ejecución.
 - `grafica_entrenamiento.png` y `matriz_confusion.png`: visualizaciones.
 - `resultados_clasificador_residuos.zip`: paquete con resultados y dataset.
+- `predicciones_prueba_externa.json` y `creditos_prueba_externa.csv`: resultados y atribuciones de las cinco imágenes independientes.
+- `prueba_externa_5_imagenes.png`: evidencia visual de las cinco predicciones.
+
+La referencia de cada imagen de prueba se asigna por la consulta usada en Wikimedia Commons; debe revisarse visualmente y no se considera una etiqueta humana verificada.
 
 ## Limitaciones
 El desempeño depende de la variedad, calidad y etiquetado del dataset descargado. La exactitud de validación no garantiza el mismo resultado en fotografías del entorno real. La prueba con cinco imágenes es ilustrativa y no sustituye un conjunto de prueba independiente amplio. El proyecto es una demostración académica, no un sistema industrial.
