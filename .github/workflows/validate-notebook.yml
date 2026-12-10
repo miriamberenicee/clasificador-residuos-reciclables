@@ -1,0 +1,27 @@
+name: Validar notebook
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Verificar estructura y sintaxis
+        run: |
+          python - <<'PY'
+          import json, ast
+          from pathlib import Path
+          nb = json.loads(Path("Clasificador_Residuos_Reciclables.ipynb").read_text(encoding="utf-8"))
+          assert nb["nbformat"] == 4
+          cells = [c for c in nb["cells"] if c["cell_type"] == "code"]
+          assert len(cells) >= 8
+          for i, cell in enumerate(cells):
+              ast.parse("".join(cell["source"]), filename=f"cell_{i}")
+          print(f"Notebook correcto: {len(nb['cells'])} celdas y {len(cells)} celdas de código")
+          PY
