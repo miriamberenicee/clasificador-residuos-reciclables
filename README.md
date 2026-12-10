@@ -17,7 +17,7 @@ El notebook descarga imágenes desde Wikimedia Commons mediante su API. Por cada
 6. Prueba opcional con imágenes nuevas cargadas en Colab.
 
 ## Ejecutar
-Abre [el notebook](Clasificador_Residuos_Reciclables.ipynb) en Google Colab y usa **Entorno de ejecución → Ejecutar todas**. Se recomienda habilitar GPU. La primera ejecución requiere Internet para descargar imágenes y pesos preentrenados.
+Abre [el notebook](Clasificador_Residuos_Reciclables.ipynb) directamente en [Google Colab](https://colab.research.google.com/github/miriamberenicee/clasificador-residuos-reciclables/blob/main/Clasificador_Residuos_Reciclables.ipynb) y usa **Entorno de ejecución → Ejecutar todas**. Se recomienda habilitar GPU. La primera ejecución requiere Internet para descargar imágenes y pesos preentrenados.
 
 ## Archivos generados
 - `clasificador_residuos.keras`: modelo entrenado.
